@@ -83,6 +83,9 @@ jobs:
           mkdir -p "$evidence"
           printf 'EVIDENCE_DIR=%s\n' "$evidence" >> "$GITHUB_ENV"
           printf '%s\n' "$QUALIFICATION" > "$evidence/result.txt"
+          if [[ "$SOURCE_CHECKOUT" == success ]]; then
+            git rev-parse HEAD > "$evidence/commit.txt"
+          fi
           : > "$evidence/artifacts.sha256"
           : > "$evidence/missing.txt"
           while IFS= read -r path; do
@@ -158,6 +161,9 @@ jobs:
           mkdir -p "$evidence"
           printf 'EVIDENCE_DIR=%s\n' "$evidence" >> "$GITHUB_ENV"
           printf '%s\n' "$QUALIFICATION" > "$evidence/result.txt"
+          if [[ "$SOURCE_CHECKOUT" == success ]]; then
+            git rev-parse HEAD > "$evidence/commit.txt"
+          fi
           : > "$evidence/artifacts.sha256"
           : > "$evidence/missing.txt"
           while IFS= read -r path; do
@@ -213,6 +219,11 @@ jobs:
           echo '### Roma and Bazel artifact comparison' >> "$GITHUB_STEP_SUMMARY"
           if [[ "$ROMA_EVIDENCE" != success ]]; then
             echo 'Roma evidence unavailable.' | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          if [[ ! -s "$EVIDENCE_DIR/commit.txt" || ! -s "$EVIDENCE_DIR/roma/commit.txt" ]] ||
+             ! cmp -s "$EVIDENCE_DIR/commit.txt" "$EVIDENCE_DIR/roma/commit.txt"; then
+            echo 'Checkout revisions are missing or differ.' | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           if ! diff -u "$EVIDENCE_DIR/artifacts.sha256" "$EVIDENCE_DIR/roma/artifacts.sha256"; then
